@@ -58,7 +58,7 @@ export async function measurePing(
     }
     
     // Small delay between pings
-    await new Promise(resolve => setTimeout(resolve, 100));
+    if (i + 1 < iterations) await new Promise(resolve => setTimeout(resolve, 100));
   }
   
   if (samples.length === 0) {
@@ -72,16 +72,13 @@ export async function measurePing(
     ? trimmedSamples.reduce((a, b) => a + b, 0) / trimmedSamples.length
     : sortedSamples.reduce((a, b) => a + b, 0) / sortedSamples.length;
   
-  // Calculate jitter (standard deviation of latency differences)
-  let jitter = 0;
-  if (samples.length > 1) {
-    const diffs: number[] = [];
-    for (let i = 1; i < samples.length; i++) {
-      diffs.push(Math.abs(samples[i] - samples[i - 1]));
-    }
-    jitter = diffs.reduce((a, b) => a + b, 0) / diffs.length;
+  // Mean absolute change between consecutive successful pings.
+  let totalChange = 0;
+  for (let i = 1; i < samples.length; i++) {
+    totalChange += Math.abs(samples[i] - samples[i - 1]);
   }
-  
+  const jitter = samples.length > 1 ? totalChange / (samples.length - 1) : 0;
+
   return {
     latency: avgLatency,
     jitter,
